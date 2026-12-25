@@ -155,15 +155,24 @@ export const Armies = memo(function Armies({ whiteLosses, blackLosses }) {
         <g id="guard" stroke="#161521" strokeWidth="1.4" strokeLinejoin="round">
           <path fill="#191a22" d="M-6 -9h12v9h-4v-6h-4v6h-4z" />
           <path fill="currentColor" d="M-5 -19h10l4 14h-17z" />
-          <path fill="#b1ac99" d="M-6 -17v-5l2-4 4-2 5 3 1 8z" />
-          <path fill="#242331" d="M-5 -21h10v3h-4v3h-2v-3h-4z" />
-          <path stroke="#f7cf79" d="M0 -27v7" />
           <path
             fill="currentColor"
             stroke="#d7ac5e"
             d="M-10 -15l5-2 5 2v7l-5 4-5-4z"
           />
           <path fill="#ca902d" stroke="none" d="M-5 -15l2 4-2 4-2-4z" />
+        </g>
+        <g
+          id="helmet"
+          stroke="#161521"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        >
+          <path fill="#b1ac99" d="M-6 -17v-5l2-4 4-2 5 3 1 8z" />
+        </g>
+        <g id="visor" stroke="#161521" strokeWidth="1.4" strokeLinejoin="round">
+          <path fill="#242331" d="M-5 -21h10v3h-4v3h-2v-3h-4z" />
+          <path stroke="#f7cf79" d="M0 -27v7" />
         </g>
         <g id="blade" stroke="#252136" strokeWidth="1">
           <path
@@ -258,7 +267,14 @@ export const Armies = memo(function Armies({ whiteLosses, blackLosses }) {
                 key={i}
                 transform={`translate(${x} ${y}) scale(${facing * size} ${size})`}
               >
-                <g style={{ "--delay": (order % 3) * 90 + "ms" }}>
+                <g
+                  style={{
+                    "--delay": (order % 3) * 90 + "ms",
+                    "--watch": 8 + (x % 47) / 10 + "s",
+                    "--grip": 4 + (y % 31) / 10 + "s",
+                    "--phase": -((x * 17 + y * 29) % 1300) / 100 + "s",
+                  }}
+                >
                   <path
                     className={fallen ? "bloodstain visible" : "bloodstain"}
                     fill="#8b141a"
@@ -277,9 +293,13 @@ export const Armies = memo(function Armies({ whiteLosses, blackLosses }) {
                         opacity=".45"
                       />
                       <use href="#guard" />
+                      <g className="helmet">
+                        <use href="#helmet" />
+                        <use className="visor" href="#visor" />
+                      </g>
                       <g transform="translate(4 -14)">
                         <g className="sword">
-                          <use href="#blade" />
+                          <use className="grip" href="#blade" />
                         </g>
                       </g>
                       {!fallen && order % 6 === 5 && (

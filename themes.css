@@ -678,3 +678,76 @@ body[data-theme="pixel"] .board.depth {
     transform: skewX(-1.6deg);
   }
 }
+
+/* Separate the idle grip from the sword raise used during captures. */
+@media (prefers-reduced-motion: no-preference) {
+  .soldier .grip {
+    animation: adjust-grip var(--grip) ease-in-out var(--phase) infinite;
+  }
+  .soldier .helmet {
+    transform-origin: 0 -16px;
+    animation: look-around var(--watch) ease-in-out var(--phase) infinite;
+  }
+  .soldier .visor {
+    transform-origin: 0 -20px;
+    animation: glance var(--watch) ease-in-out var(--phase) infinite;
+  }
+  body[data-theme="pixel"] .soldier :is(.grip, .helmet, .visor) {
+    animation-timing-function: steps(3);
+  }
+}
+@keyframes adjust-grip {
+  0%,
+  38%,
+  100% {
+    transform: rotate(0);
+  }
+  18% {
+    transform: rotate(-5deg);
+  }
+  61% {
+    transform: rotate(3deg);
+  }
+  75% {
+    transform: rotate(-8deg);
+  }
+  82% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes look-around {
+  0%,
+  26%,
+  48%,
+  69%,
+  94%,
+  100% {
+    transform: rotate(0);
+  }
+  31%,
+  42% {
+    transform: rotate(-7deg);
+  }
+  75%,
+  88% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes glance {
+  0%,
+  26%,
+  48%,
+  69%,
+  94%,
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+  31%,
+  42% {
+    transform: translateX(-2px) scaleX(0.7);
+  }
+  75%,
+  88% {
+    transform: translateX(2px) scaleX(0.7);
+  }
+}

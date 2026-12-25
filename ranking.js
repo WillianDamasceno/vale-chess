@@ -13,17 +13,25 @@ export const levels = [
   "Senhor dos Dragões",
   "Senhor do Xadrez",
 ].map((name, i) => ({ name, elo: 400 + i * 200 }));
-export const initial = 1200;
+export const initial = 0;
 export const titleFor = (rating) =>
-  levels.filter((l) => l.elo <= rating).at(-1) ?? levels[0];
-export const scoreOf = (games) => games.at(-1)?.after ?? initial;
+  levels.filter((l) => l.elo <= rating).at(-1) ?? { name: "Novice", elo: 0 };
+export const scoreOf = (games) =>
+  games.findLast((g) => g.mode === "ranked")?.after ?? initial;
 export const peakOf = (games) =>
-  games.reduce((peak, g) => Math.max(peak, g.after), initial);
+  games.reduce(
+    (peak, g) =>
+      g.mode === "ranked" ? Math.max(peak, g.before ?? initial, g.after) : peak,
+    initial,
+  );
 export function change(rating, opponent, score) {
   const expected = 1 / (1 + 10 ** ((opponent - rating) / 400));
   return (
-    Math.sign(score - expected) * Math.round(32 * Math.abs(score - expected)) ||
-    0
+    Math.max(
+      -rating,
+      Math.sign(score - expected) *
+        Math.round(32 * Math.abs(score - expected)) || 0,
+    ) || 0
   );
 }
 export function record(games, match, score, reason, moves) {

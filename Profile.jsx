@@ -19,7 +19,7 @@ export const modes = {
 };
 function Chart({ games }) {
   const ratings = [
-    initial,
+    games.find((g) => g.mode === "ranked")?.before ?? initial,
     ...games.filter((g) => g.mode === "ranked").map((g) => g.after),
   ];
   const low = Math.min(...ratings) - 10,
@@ -39,7 +39,7 @@ function Chart({ games }) {
           <svg
             viewBox="0 0 380 116"
             role="img"
-            aria-label={`Elo from ${initial} to ${ratings.at(-1)}, peak ${peakOf(games)}`}
+            aria-label={`Elo from ${ratings[0]} to ${ratings.at(-1)}, peak ${peakOf(games)}`}
           >
             {[15, 56, 97].map((h) => (
               <path
@@ -71,7 +71,7 @@ function Chart({ games }) {
             ))}
           </svg>
           <div>
-            <span>Start {initial}</span>
+            <span>Start {ratings[0]}</span>
             <span>Peak {peakOf(games)}</span>
             <span>Now {scoreOf(games)}</span>
           </div>
@@ -114,8 +114,9 @@ export function Profile({ games }) {
           <p>Results against the computer, ranked and casual.</p>
           <Chart games={games} />
           <p>
-            Only ranked games change Vale Elo. You start at 1200 with K = 32.
-            Ratings are local to this browser and independent of FIDE.
+            Only ranked games change Vale Elo. New players start at {initial}{" "}
+            with K = 32. Ratings are local to this browser and independent of
+            FIDE.
           </p>
         </>
       ) : tab === "Titles" ? (

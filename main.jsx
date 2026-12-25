@@ -2,7 +2,13 @@ import { requestMove, pickReply } from "./engine.js";
 import { levels, scoreOf, record, change, titleFor } from "./ranking.js";
 import { Profile, Result, modes } from "./Profile.jsx";
 import KingSounds from "./KingSounds.jsx";
-import React, { useLayoutEffect, useEffect, useState, useRef } from "react";
+import React, {
+  useMemo,
+  useLayoutEffect,
+  useEffect,
+  useState,
+  useRef,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { Armies, celebrate } from "./Armies.jsx";
 import { Chess } from "chess.js";
@@ -218,13 +224,9 @@ function DaylightControl({ visible }) {
 }
 
 function App() {
-  const [battle, setBattle] = useState(() => {
-    try {
-      return localStorage.getItem("vale.battle") === "true";
-    } catch {
-      return false;
-    }
-  });
+  const [battle, setBattle] = useState(
+    () => displayPreference("battle", ["true", "false"], "false") === "true",
+  );
   const [flies, setFlies] = useState(() => {
     try {
       const stored = localStorage.getItem("vale.fireflies");
@@ -242,15 +244,17 @@ function App() {
     const url = new URL(window.location.href);
     url.searchParams.set("theme", theme);
     url.searchParams.set("view", threeD ? "3d" : "2d");
+    url.searchParams.set("battle", String(battle));
     window.history.replaceState(window.history.state, "", url);
     document.body.dataset.theme = theme;
     try {
+      localStorage.setItem("vale.battle", String(battle));
       localStorage.setItem("vale.theme", theme);
       localStorage.setItem("vale.view", threeD ? "3D" : "2D");
     } catch {
       /* The URL still preserves the selection. */
     }
-  }, [theme, threeD]);
+  }, [theme, threeD, battle]);
   const [silent, setSilent] = useState(isMuted);
   const ambienceEnabled = theme !== "classic" && !silent;
   useEffect(() => {
@@ -323,7 +327,10 @@ function App() {
       finish();
     };
   }, [flip]);
-  const history = game.history({ verbose: true }),
+  const history = useMemo(
+      () => game.history({ verbose: true }),
+      [game, fen, match.id],
+    ),
     last = history.at(-1),
     turn = game.turn(),
     expired = clock && clock[turn] === 0,
@@ -474,12 +481,6 @@ function App() {
     if (m) return m.promotion ? show(m) : play(m);
     select(game.get(s)?.color === turn && selected !== s ? s : null);
   }
-  const losses = { w: 0, b: 0 };
-  for (const move of history) {
-    if (move.captured) {
-      losses[move.color === "w" ? "b" : "w"] += value[move.captured];
-    }
-  }
   const materialBalance = game
     .board()
     .flat()
@@ -623,11 +624,7 @@ function App() {
             }
           >
             {threeD && theme !== "classic" && (
-              <Armies
-                battle={battle}
-                whiteLosses={losses.w}
-                blackLosses={losses.b}
-              />
+              <Armies battle={battle} moves={history} />
             )}
             <div ref={board} className={threeD ? "board depth" : "board"}>
               {["top", "bottom", "left", "right"].map((edge) => {
@@ -815,13 +812,7 @@ function App() {
                 type="checkbox"
                 role="switch"
                 checked={battle}
-                onChange={(event) => {
-                  const enabled = event.target.checked;
-                  setBattle(enabled);
-                  try {
-                    localStorage.setItem("vale.battle", String(enabled));
-                  } catch {}
-                }}
+                onChange={(event) => setBattle(event.target.checked)}
               />
             </label>
           )}

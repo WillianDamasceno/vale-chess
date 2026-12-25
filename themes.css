@@ -920,3 +920,12 @@ aside:has(.battle-switch) {
     opacity: 1;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .armies .march {
+    transition: transform 850ms ease-in-out;
+  }
+  body[data-theme="pixel"] .armies .march {
+    transition-timing-function: steps(9);
+  }
+}

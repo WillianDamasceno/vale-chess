@@ -141,7 +141,25 @@ const rocks = [
   [25, 596],
   [622, 598],
 ];
-export const Armies = memo(function Armies({ whiteLosses, blackLosses }) {
+// Each arena is shared by one opponent from each camp. Keep the paths
+// outside the board and leave the wooded corners and central flanks free.
+const arenas = [
+  ...[42, 84, 590, 632].flatMap((y, row) =>
+    Array.from({ length: 8 }, (_, i) => [
+      106 + i * 61 + (row % 2) * 5,
+      y + ((i * 7 + row) % 5) - 2,
+    ]),
+  ),
+  ...[31, 609].flatMap((x) =>
+    [140, 183, 225, 270, 393, 435, 477, 520].map((y) => [x, y]),
+  ),
+];
+
+export const Armies = memo(function Armies({
+  whiteLosses,
+  blackLosses,
+  battle,
+}) {
   const losses = { w: whiteLosses, b: blackLosses };
   return (
     <svg aria-hidden="true" className="armies" viewBox="0 0 640 640">
@@ -262,13 +280,19 @@ export const Armies = memo(function Armies({ whiteLosses, blackLosses }) {
             const size = 0.81 + ((x + y) % 13) / 100;
             const facing = x > 320 !== ((x + y) % 5 === 0) ? -1 : 1;
             const fallen = order < losses[side];
+            const fighting =
+              battle && order >= Math.max(whiteLosses, blackLosses);
+            const direction = (side === "b") === (i % 2 === 0) ? 1 : -1;
+            const [cx, cy] = arenas[i];
+            const pose = battle
+              ? `translate(${cx - direction * 16} ${cy + direction * 2}) scale(${direction * 0.76} .76)`
+              : `translate(${x} ${y}) scale(${facing * size} ${size})`;
             return (
-              <g
-                key={i}
-                transform={`translate(${x} ${y}) scale(${facing * size} ${size})`}
-              >
+              <g key={i} transform={pose}>
                 <g
                   style={{
+                    "--pace": 3.2 + ((i * 7) % 15) * 0.14 + "s",
+                    "--offset": -((i * 1.73) % 5) + "s",
                     "--delay": (order % 3) * 90 + "ms",
                     "--watch": 8 + (x % 47) / 10 + "s",
                     "--grip": 4 + (y % 31) / 10 + "s",
@@ -282,7 +306,17 @@ export const Armies = memo(function Armies({ whiteLosses, blackLosses }) {
                     strokeWidth="1"
                     d="M-11 -7 Q-12 -12 -4 -12 L2 -15 Q8 -17 13 -12 L18 -11 Q23 -7 17 -4 L13 -3 Q13 2 5 1 L-2 -1 Q-11 1 -11 -7Z M-15 -5h2v2h-2z M16 0h3v2h-3z"
                   />
-                  <g className={fallen ? "fallen" : "standing"}>
+                  <g
+                    className={fallen ? "fallen" : "standing"}
+                    data-duel={fighting ? side : undefined}
+                  >
+                    {fighting && side === "b" && (
+                      <path
+                        className="clash"
+                        fill="#fff8aa"
+                        d="M21 -28l1 6 6 -2 -5 5 4 4 -6 -2 -4 5 1 -6 -5 -3 6 -1Z"
+                      />
+                    )}
                     <g className={fallen ? undefined : "soldier"}>
                       <ellipse
                         cx="0"

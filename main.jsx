@@ -236,6 +236,13 @@ function DaylightControl({ visible }) {
 }
 
 function App() {
+  const [battle, setBattle] = useState(() => {
+    try {
+      return localStorage.getItem("vale.battle") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [flies, setFlies] = useState(() => {
     try {
       const stored = localStorage.getItem("vale.fireflies");
@@ -555,7 +562,11 @@ function App() {
             }
           >
             {threeD && theme !== "classic" && (
-              <Armies whiteLosses={losses.w} blackLosses={losses.b} />
+              <Armies
+                battle={battle}
+                whiteLosses={losses.w}
+                blackLosses={losses.b}
+              />
             )}
             <div ref={board} className={threeD ? "board depth" : "board"}>
               {["top", "bottom", "left", "right"].map((edge) => {
@@ -714,6 +725,23 @@ function App() {
               )
             )}
           </div>
+          {threeD && theme !== "classic" && (
+            <label className="battle-switch">
+              <Swords size={18} /> Battle mode
+              <input
+                type="checkbox"
+                role="switch"
+                checked={battle}
+                onChange={(event) => {
+                  const enabled = event.target.checked;
+                  setBattle(enabled);
+                  try {
+                    localStorage.setItem("vale.battle", String(enabled));
+                  } catch {}
+                }}
+              />
+            </label>
+          )}
           <DaylightControl visible={threeD} />
           <footer>
             <button

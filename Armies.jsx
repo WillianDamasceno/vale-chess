@@ -1,3 +1,4 @@
+import { Bow, WarriorSprites } from "./WarriorSprites.jsx";
 import React, { memo } from "react";
 import { formation } from "./battle.js";
 import { sound } from "./sound.js";
@@ -83,6 +84,7 @@ export const Armies = memo(function Armies({ battle, moves }) {
   return (
     <svg aria-hidden="true" className="armies" viewBox="0 0 640 640">
       <defs>
+        <WarriorSprites />
         <radialGradient id="firelight">
           <stop stopColor="#fff098" stopOpacity=".95" />
           <stop offset=".22" stopColor="#ffac30" stopOpacity=".76" />
@@ -202,7 +204,7 @@ export const Armies = memo(function Armies({ battle, moves }) {
             const size = 0.81 + ((x + y) % 13) / 100;
             const facing = x > 320 !== ((x + y) % 5 === 0) ? -1 : 1;
             const unit = battle ? troops[side][i] : null;
-            const { fallen, square } = troops[side][i];
+            const { fallen, square, role } = troops[side][i];
             const fighting = unit?.duel !== undefined;
             const rhythm = unit?.duel ?? i;
             const scale = battle ? 0.76 : size;
@@ -210,6 +212,7 @@ export const Armies = memo(function Armies({ battle, moves }) {
               <g
                 key={i}
                 data-square={square}
+                data-role={role}
                 className={battle && moves.length ? "march" : undefined}
                 style={{
                   transform: `translate(${unit?.x ?? x}px, ${unit?.y ?? y}px)`,
@@ -255,15 +258,37 @@ export const Armies = memo(function Armies({ battle, moves }) {
                           fill="#130f09"
                           opacity=".45"
                         />
-                        <use href="#guard" />
-                        <g className="helmet">
-                          <use href="#helmet" />
-                          <use className="visor" href="#visor" />
-                        </g>
-                        <g transform="translate(4 -14)">
-                          <g className="sword">
-                            <use className="grip" href="#blade" />
+                        <g
+                          stroke={role === "p" ? undefined : "#191523"}
+                          strokeWidth="1.35"
+                          strokeLinejoin="round"
+                          strokeLinecap={role === "p" ? undefined : "round"}
+                        >
+                          <use
+                            href={role === "p" ? "#guard" : "#body-" + role}
+                          />
+                          <g className="helmet">
+                            <use
+                              href={role === "p" ? "#helmet" : "#head-" + role}
+                            />
+                            {role === "p" && (
+                              <use className="visor" href="#visor" />
+                            )}
                           </g>
+                          {role === "r" ? (
+                            <Bow />
+                          ) : (
+                            <g transform="translate(4 -14)">
+                              <g className="sword">
+                                <use
+                                  className="grip"
+                                  href={
+                                    role === "p" ? "#blade" : "#weapon-" + role
+                                  }
+                                />
+                              </g>
+                            </g>
+                          )}
                         </g>
                         {!fallen && i % 6 === 5 && (
                           <g

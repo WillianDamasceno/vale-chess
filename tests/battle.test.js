@@ -83,3 +83,24 @@ test("each surviving warrior tracks its piece through castling, en passant and p
     }
   }
 });
+
+test("sprites follow each chess piece, including underpromotion", () => {
+  const chess = new Chess();
+  for (const san of [
+    "a4",
+    "h5",
+    "a5",
+    "h4",
+    "a6",
+    "h3",
+    "axb7",
+    "hxg2",
+    "bxa8=N",
+  ]) {
+    chess.move(san);
+    const army = formation(chess.history({ verbose: true }));
+    for (const unit of [...army.w, ...army.b]) {
+      if (!unit.fallen) assert.equal(unit.role, chess.get(unit.square).type);
+    }
+  }
+});

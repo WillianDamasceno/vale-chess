@@ -7,7 +7,7 @@ function position(side, index, advance) {
   const lane = slot % 2;
   const distance = advance[side][wing] - slot * 21;
   const jitter = ((index * 17) % 9) - 4;
-  const homeX = 100 + Math.max(0, -distance) * 0.43;
+  const homeX = 100 + Math.max(0, -distance) * 0.95;
   const homeY = (lane ? 44 : 76) + jitter;
   const bend = clamp(distance / 106, 1);
   const edge = (side === "b" ? 15 : 44) + jitter * 0.6;
@@ -24,7 +24,8 @@ export function formation(moves) {
   const startingSquares = (ranks) =>
     ranks.flatMap((rank) => files.map((file) => file + rank));
   const squares = { w: startingSquares([2, 1]), b: startingSquares([7, 8]) };
-  for (const { color, from, to, captured, flags } of moves) {
+  const roles = { w: [..."pppppppprrnnbbqk"], b: [..."pppppppprrnnbbqk"] };
+  for (const { color, from, to, captured, flags, promotion } of moves) {
     const enemy = color === "w" ? "b" : "w";
     const file = to.charCodeAt(0) - 97;
     const forward = (to[1] - from[1]) * (color === "w" ? 1 : -1);
@@ -36,7 +37,9 @@ export function formation(moves) {
       squares[enemy][victim] = null;
     }
     const own = squares[color];
-    own[own.indexOf(from)] = to;
+    const mover = own.indexOf(from);
+    own[mover] = to;
+    if (promotion) roles[color][mover] = promotion;
     if (flags.includes("k") || flags.includes("q")) {
       const short = flags.includes("k");
       own[own.indexOf((short ? "h" : "a") + from[1])] =
@@ -59,6 +62,7 @@ export function formation(moves) {
   for (const side of ["b", "w"]) {
     army[side] = squares[side].map((square, i) => ({
       square,
+      role: roles[side][i],
       ...(dead[side].get(i) ?? position(side, i, advance)),
       fallen: dead[side].has(i),
       direction: i % 2 ? 1 : -1,

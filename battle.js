@@ -1,6 +1,6 @@
 // Each warrior stays on its starting flank so it never crosses the chessboard.
 const files = [..."ahbgcfde"];
-function position(side, index, square) {
+export function position(side, index, square) {
   const right = index % 2;
   const rank = side === "w" ? Number(square[1]) : 9 - Number(square[1]);
   const file = square.charCodeAt(0) - 97;
@@ -9,11 +9,16 @@ function position(side, index, square) {
   let x, y;
   if (rank <= 2) {
     x = 106 + lane * 57;
-    y = (rank === 1 ? 44 : 79) + jitter;
+    // Leave room for the near rim, the board's thickness and a full sprite.
+    y = (side === "w" ? (rank === 1 ? 9 : 34) : rank === 1 ? 44 : 79) + jitter;
   } else {
-    x = (side === "b" ? 15 : 43) + jitter * 0.6;
     // Opposing fourth ranks meet near the middle of the battlefield.
     y = [0, 0, 0, 200, 316, 384, 440, 492, 538][rank] + (lane - 3) * 10;
+    // The projected edge widens toward the viewer. Taper the inner lane.
+    const screenY = side === "w" ? 640 - y : y;
+    x =
+      (side === "b" ? 15 : Math.min(41, 39 - (screenY - 320) * 0.1)) +
+      jitter * 0.5;
   }
   return { x: right ? 640 - x : x, y: side === "b" ? y : 640 - y };
 }

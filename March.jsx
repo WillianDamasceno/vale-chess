@@ -1,25 +1,10 @@
+import { walkingPath } from "./walkingPath.js";
 import React, { useLayoutEffect, useRef } from "react";
 
 // The home rows and the two flanks meet outside the corners of the board.
 function route(a, b) {
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  const home = (p) => p.x > 65 && p.x < 575;
-  let d = `M${a.x} ${a.y}`;
-  if (home(a) !== home(b)) {
-    const corner = home(a) ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
-    const radius = Math.min(
-      46,
-      Math.abs(a.x - b.x) / 2,
-      Math.abs(a.y - b.y) / 2,
-    );
-    const near = (p) =>
-      [
-        corner.x + Math.sign(p.x - corner.x) * radius,
-        corner.y + Math.sign(p.y - corner.y) * radius,
-      ].join(" ");
-    d += ` L${near(a)} Q${corner.x} ${corner.y} ${near(b)}`;
-  }
-  path.setAttribute("d", d + ` L${b.x} ${b.y}`);
+  path.setAttribute("d", walkingPath(a, b));
   return path;
 }
 

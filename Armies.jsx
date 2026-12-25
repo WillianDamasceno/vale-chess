@@ -1,3 +1,4 @@
+import { March } from "./March.jsx";
 import { Bow, WarriorSprites } from "./WarriorSprites.jsx";
 import React, { memo } from "react";
 import { formation } from "./battle.js";
@@ -79,7 +80,7 @@ const rocks = [
   [25, 596],
   [622, 598],
 ];
-export const Armies = memo(function Armies({ battle, moves }) {
+export const Armies = memo(function Armies({ battle, moves, selected }) {
   const troops = formation(moves);
   return (
     <svg aria-hidden="true" className="armies" viewBox="0 0 640 640">
@@ -209,17 +210,49 @@ export const Armies = memo(function Armies({ battle, moves }) {
             const rhythm = unit?.duel ?? i;
             const scale = battle ? 0.76 : size;
             return (
-              <g
+              <March
                 key={i}
+                x={unit?.x ?? x}
+                y={unit?.y ?? y}
+                active={battle && !fallen && moves.length > 0}
+                pair={unit?.duel}
                 data-square={square}
+                data-highlighted={
+                  square && square === selected ? "" : undefined
+                }
                 data-role={role}
-                className={battle && moves.length ? "march" : undefined}
-                style={{
-                  transform: `translate(${unit?.x ?? x}px, ${unit?.y ?? y}px)`,
-                }}
               >
+                {square && square === selected && (
+                  <g
+                    className="warrior-marker"
+                    stroke="#36210a"
+                    strokeWidth="1.5"
+                  >
+                    <ellipse
+                      rx="14"
+                      ry="5"
+                      fill="#ffc83a"
+                      fillOpacity=".55"
+                      strokeWidth="4"
+                    />
+                    <ellipse
+                      rx="14"
+                      ry="5"
+                      fill="none"
+                      stroke="#ffed80"
+                      strokeWidth="2.5"
+                    />
+                    <path
+                      d="M-6-39L0-36L6-39L0-30Z"
+                      fill="#ffed80"
+                      strokeLinejoin="round"
+                    />
+                  </g>
+                )}
                 <g
-                  transform={`scale(${(unit?.direction ?? facing) * scale} ${scale})`}
+                  style={{
+                    transform: `scale(calc(var(--heading, ${unit?.direction ?? facing}) * ${scale}), ${scale})`,
+                  }}
                 >
                   <g
                     style={{
@@ -238,10 +271,7 @@ export const Armies = memo(function Armies({ battle, moves }) {
                       strokeWidth="1"
                       d="M-11 -7 Q-12 -12 -4 -12 L2 -15 Q8 -17 13 -12 L18 -11 Q23 -7 17 -4 L13 -3 Q13 2 5 1 L-2 -1 Q-11 1 -11 -7Z M-15 -5h2v2h-2z M16 0h3v2h-3z"
                     />
-                    <g
-                      className={fallen ? "fallen" : "standing"}
-                      data-duel={fighting ? side : undefined}
-                    >
+                    <g className={fallen ? "fallen" : "standing"}>
                       {fighting && side === "b" && (
                         <path
                           className="clash"
@@ -258,37 +288,53 @@ export const Armies = memo(function Armies({ battle, moves }) {
                           fill="#130f09"
                           opacity=".45"
                         />
-                        <g
-                          stroke={role === "p" ? undefined : "#191523"}
-                          strokeWidth="1.35"
-                          strokeLinejoin="round"
-                          strokeLinecap={role === "p" ? undefined : "round"}
-                        >
-                          <use
-                            href={role === "p" ? "#guard" : "#body-" + role}
+                        <g className="stride">
+                          <path
+                            className="boot"
+                            fill="#30252a"
+                            d="M-6-6h4v4h2v3h-6Z"
                           />
-                          <g className="helmet">
+                          <path
+                            className="boot"
+                            fill="#30252a"
+                            d="M2-6h4v4h2v3H2Z"
+                          />
+                          <g
+                            stroke={role === "p" ? undefined : "#191523"}
+                            strokeWidth="1.35"
+                            strokeLinejoin="round"
+                            strokeLinecap={role === "p" ? undefined : "round"}
+                          >
                             <use
-                              href={role === "p" ? "#helmet" : "#head-" + role}
+                              href={role === "p" ? "#guard" : "#body-" + role}
                             />
-                            {role === "p" && (
-                              <use className="visor" href="#visor" />
+                            <g className="helmet">
+                              <use
+                                href={
+                                  role === "p" ? "#helmet" : "#head-" + role
+                                }
+                              />
+                              {role === "p" && (
+                                <use className="visor" href="#visor" />
+                              )}
+                            </g>
+                            {role === "r" ? (
+                              <Bow />
+                            ) : (
+                              <g transform="translate(4 -14)">
+                                <g className="sword">
+                                  <use
+                                    className="grip"
+                                    href={
+                                      role === "p"
+                                        ? "#blade"
+                                        : "#weapon-" + role
+                                    }
+                                  />
+                                </g>
+                              </g>
                             )}
                           </g>
-                          {role === "r" ? (
-                            <Bow />
-                          ) : (
-                            <g transform="translate(4 -14)">
-                              <g className="sword">
-                                <use
-                                  className="grip"
-                                  href={
-                                    role === "p" ? "#blade" : "#weapon-" + role
-                                  }
-                                />
-                              </g>
-                            </g>
-                          )}
                         </g>
                         {!fallen && i % 6 === 5 && (
                           <g
@@ -346,7 +392,7 @@ export const Armies = memo(function Armies({ battle, moves }) {
                     </g>
                   </g>
                 </g>
-              </g>
+              </March>
             );
           })}
         </g>
@@ -387,7 +433,7 @@ export function celebrate(field, side) {
       })),
       timing,
     );
-    soldier.querySelector(".sword").animate(
+    soldier.querySelector(".sword")?.animate(
       [35, -18, -8, -22, -10, -20, 35].map((angle) => ({
         transform: `rotate(${angle}deg)`,
       })),

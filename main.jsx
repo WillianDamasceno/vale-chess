@@ -624,7 +624,7 @@ function App() {
             }
           >
             {threeD && theme !== "classic" && (
-              <Armies battle={battle} moves={history} />
+              <Armies battle={battle} moves={history} selected={selected} />
             )}
             <div ref={board} className={threeD ? "board depth" : "board"}>
               {["top", "bottom", "left", "right"].map((edge) => {

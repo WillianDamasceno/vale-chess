@@ -10,13 +10,25 @@ for (const san of "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 
   game.move(san);
 const moves = game.history({ verbose: true });
 
-test("armies mass on opposite ends and e4 advances the right flank more", () => {
+test("armies start at opposite ends and only the moving pieces advance", () => {
   const start = formation([]);
   assert.ok(start.b.every((u) => u.y < 90 && u.duel === undefined));
   assert.ok(start.w.every((u) => u.y > 550 && u.duel === undefined));
-  const next = formation(moves.slice(0, 1));
-  assert.deepEqual(next.b, start.b);
-  assert.ok(next.w[1].x - start.w[1].x > start.w[0].x - next.w[0].x);
+  let before = start;
+  for (const [n, move] of moves.entries()) {
+    const after = formation(moves.slice(0, n + 1));
+    const moved = [];
+    for (const side of ["w", "b"]) {
+      before[side].forEach(({ x, y, square }, i) => {
+        const unit = after[side][i];
+        if (x !== unit.x || y !== unit.y) moved.push(square);
+      });
+    }
+    const expected = [move.from];
+    if (move.flags.includes("k")) expected.push("h" + move.from[1]);
+    assert.deepEqual(moved.sort(), expected.sort());
+    before = after;
+  }
 });
 
 test("only nearby living opponents duel and fighting alone never kills", () => {

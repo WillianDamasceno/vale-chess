@@ -921,13 +921,32 @@ aside:has(.battle-switch) {
   }
 }
 
+.armies .boot { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .armies .march {
-    transition: transform 850ms ease-in-out;
+  .armies [data-walking] .stride {
+    animation: footfall 260ms ease-in-out infinite;
   }
-  body[data-theme="pixel"] .armies .march {
-    transition-timing-function: steps(9);
+  .armies [data-walking] .boot {
+    display: block;
+    animation: walking-step 520ms ease-in-out infinite;
   }
+  .armies [data-walking] .boot:nth-child(2) {
+    animation-delay: -260ms;
+  }
+  .armies [data-walking][data-role="n"] .boot { display: none; }
+  .armies [data-walking][data-role="n"] .stride {
+    animation-duration: 340ms;
+  }
+}
+@keyframes footfall {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-1.8px) rotate(2deg); }
+}
+@keyframes walking-step {
+  0%, 100% { transform: translate(-3px, 0); }
+  25% { transform: translate(0, -2px); }
+  50% { transform: translate(3px, 0); }
+  75% { transform: translate(0, 1.8px); }
 }
 
 .armies .bowstring {
@@ -952,4 +971,9 @@ aside:has(.battle-switch) {
   23%, 68% { transform: translateX(13px); opacity: 1; }
   24%, 69% { transform: translateX(14px); opacity: 0; }
   34%, 79% { transform: translateX(7px); opacity: 0; }
+}
+
+.armies [data-highlighted] .soldier,
+.armies .warrior-marker {
+  filter: drop-shadow(0 0 2px #ffda54) drop-shadow(0 0 4px #ffad24);
 }

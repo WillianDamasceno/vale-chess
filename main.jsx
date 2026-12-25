@@ -1,3 +1,6 @@
+import { requestMove, pickReply } from "./engine.js";
+import { levels, scoreOf, record, change, titleFor } from "./ranking.js";
+import { Profile, Result, modes } from "./Profile.jsx";
 import KingSounds from "./KingSounds.jsx";
 import React, { useLayoutEffect, useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -5,6 +8,8 @@ import { Armies, celebrate } from "./Armies.jsx";
 import { Chess } from "chess.js";
 import {
   ChessKnight,
+  Trophy,
+  Flag,
   Sun,
   Moon,
   ScrollText,
@@ -34,6 +39,7 @@ import "@fontsource/pixelify-sans/700.css";
 import "./style.css";
 import "./themes.css";
 import "./daylight.css";
+import "./ranking.css";
 import { followDaylight, worldTime, setWorldTime } from "./daylight.js";
 import {
   sound,
@@ -54,30 +60,6 @@ const roles = {
 };
 const name = (c) => (c === "w" ? "White" : "Black");
 const value = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-function choose(game) {
-  let best = -Infinity,
-    pick;
-  for (const m of game.moves({ verbose: true })) {
-    game.move(m);
-    const risk = Math.max(
-      0,
-      ...game.moves({ verbose: true }).map((r) => value[r.captured] || 0),
-    );
-    const score = game.isCheckmate()
-      ? 1000
-      : (value[m.captured] || 0) +
-        (m.promotion ? 8 : 0) -
-        risk +
-        Math.random() * 0.45 +
-        (/[de][45]/.test(m.to) ? 0.25 : 0);
-    game.undo();
-    if (score > best) {
-      pick = m;
-      best = score;
-    }
-  }
-  return pick;
-}
 const key = "tempo.game.v1";
 function restore() {
   try {
@@ -282,8 +264,23 @@ function App() {
     [fen, refresh] = useState(game.fen()),
     [selected, select] = useState(null),
     [flip, rotate] = useState(saved.flip),
-    [cpu, setCpu] = useState(saved.cpu),
+    [games, setGames] = useState(saved.games ?? []),
+    [match, setMatch] = useState(
+      () =>
+        saved.match ?? {
+          id: Date.now(),
+          mode: saved.cpu ? "casual" : "local",
+          elo: 1200,
+        },
+    ),
+    [resigned, setResigned] = useState(saved.resigned ?? false),
+    [level, setLevel] = useState(match.elo),
+    [engineError, setEngineError] = useState(false),
+    [attempt, retry] = useState(0),
     [modal, show] = useState(null);
+  const cpu = match.mode !== "local",
+    ranked = match.mode === "ranked",
+    rating = scoreOf(games);
   const openingPending = useRef(!saved.moves?.length && !saved.started),
     board = useRef(),
     previousFlip = useRef(flip),
@@ -330,8 +327,37 @@ function App() {
     last = history.at(-1),
     turn = game.turn(),
     expired = clock && clock[turn] === 0,
-    over = expired || game.isGameOver(),
+    over = resigned || expired || game.isGameOver(),
     thinking = cpu && turn === "b" && !over;
+  const completed = games.at(-1)?.id === match.id;
+  const resultReason = !over
+    ? null
+    : resigned
+      ? "Resignation"
+      : expired
+        ? "Time"
+        : game.isCheckmate()
+          ? "Checkmate"
+          : game.isStalemate()
+            ? "Stalemate"
+            : game.isThreefoldRepetition()
+              ? "Repetition"
+              : game.isInsufficientMaterial()
+                ? "Insufficient material"
+                : "50-move rule";
+  const score = resigned
+    ? 0
+    : expired || game.isCheckmate()
+      ? turn === "b"
+        ? 1
+        : 0
+      : 0.5;
+  useLayoutEffect(() => {
+    if (!over || completed) return;
+    const entry = record(games, match, score, resultReason, game.history());
+    setGames([...games, entry]);
+    show("result");
+  }, [over, completed, match, games, score, resultReason, game]);
   const moves = selected ? game.moves({ square: selected, verbose: true }) : [];
   useLayoutEffect(() => {
     try {
@@ -339,6 +365,9 @@ function App() {
         key,
         JSON.stringify({
           moves: game.history(),
+          games,
+          match,
+          resigned,
           cpu,
           flip,
           clock,
@@ -349,7 +378,7 @@ function App() {
     } catch {
       setFailed(true);
     }
-  }, [fen, cpu, flip, clock]);
+  }, [fen, cpu, flip, clock, games, match, resigned]);
   useEffect(() => {
     if (!clock || over) return;
     const id = setTimeout(
@@ -362,17 +391,32 @@ function App() {
     );
     return () => clearTimeout(id);
   }, [clock, turn, over, modal]);
-  const status = expired
-    ? name(turn === "w" ? "b" : "w") + " wins on time"
-    : game.isCheckmate()
-      ? name(last.color) + " wins by checkmate"
-      : game.isStalemate()
-        ? "Stalemate"
-        : over
-          ? "Draw"
-          : name(turn) + " to move" + (game.inCheck() ? " · Check" : "");
+  const status = resigned
+    ? "White resigned"
+    : expired
+      ? name(turn === "w" ? "b" : "w") + " wins on time"
+      : game.isCheckmate()
+        ? name(last.color) + " wins by checkmate"
+        : game.isStalemate()
+          ? "Stalemate"
+          : over
+            ? "Draw"
+            : name(turn) + " to move" + (game.inCheck() ? " · Check" : "");
   function sync() {
     if (!cpu) rotate(game.turn() === "b");
+    select(null);
+    refresh(game.fen());
+    show((current) => (current?.promotion ? null : current));
+  }
+  function begin(mode) {
+    setClock(startClock(minutes));
+    game.reset();
+    openingPending.current = false;
+    sound("start");
+    setResigned(false);
+    setEngineError(false);
+    setMatch({ id: Date.now(), mode, elo: level });
+    rotate(false);
     select(null);
     refresh(game.fen());
     show(null);
@@ -399,13 +443,30 @@ function App() {
   useEffect(() => {
     log.current.scrollTop = log.current.scrollHeight;
     if (thinking) {
-      const timer = setTimeout(() => play(choose(game)), 450);
-      return () => clearTimeout(timer);
+      let active = true;
+      const fail = () => {
+        if (active) setEngineError(true);
+      };
+      const stop = requestMove(
+        history,
+        match.elo,
+        (uci) => {
+          if (!active || game.fen() !== fen) return;
+          const reply = pickReply(game, match.elo, uci);
+          if (reply) play(reply);
+          else fail();
+        },
+        fail,
+      );
+      return () => {
+        active = false;
+        stop();
+      };
     }
-  }, [fen, cpu, thinking, clock]);
+  }, [fen, cpu, thinking, clock, match, attempt]);
   useEffect(() => {
-    if (modal) dialog.current.showModal();
-    else dialog.current.close();
+    if (modal && !dialog.current.open) dialog.current.showModal();
+    else if (!modal) dialog.current.close();
   }, [modal]);
   function click(s) {
     if (over || thinking) return;
@@ -462,7 +523,7 @@ function App() {
           <button
             className="time"
             aria-label={"Set timer for both players, " + name(c)}
-            disabled={over}
+            disabled={over || ranked}
             onClick={() => show("timer")}
           >
             <Unlimited />
@@ -670,9 +731,20 @@ function App() {
           {player(flip ? "b" : "w")}
         </section>
         <aside>
+          <button
+            className="profile-link"
+            onClick={() => show("profile")}
+            aria-label="Player profile"
+          >
+            <Trophy size={17} />
+            <span>{titleFor(rating).name}</span>
+            <b>{rating} Elo</b>
+          </button>
           <div className="mode">
             {cpu ? <Bot /> : <Users />}
-            {cpu ? "Vs computer" : "Local multiplayer"}
+            {cpu
+              ? modes[match.mode] + " · Stockfish " + match.elo
+              : "Local multiplayer"}
           </div>
           <h1>
             <span className={"disc " + turn} />
@@ -684,6 +756,17 @@ function App() {
                 selected
               : status}
           </h1>
+          {thinking && engineError && (
+            <button
+              className="option"
+              onClick={() => {
+                setEngineError(false);
+                retry((n) => n + 1);
+              }}
+            >
+              Engine unavailable · Retry
+            </button>
+          )}
           <div className="filigree" aria-hidden="true">
             ◇ ✦ ◇
           </div>
@@ -744,27 +827,38 @@ function App() {
           )}
           <DaylightControl visible={threeD} />
           <footer>
-            <button
-              disabled={!last || expired}
-              onClick={() => {
-                if (clock) {
-                  const left = remaining(clock, turn);
-                  if (!left) return;
-                  setClock({ ...clock, [turn]: left, since: Date.now() });
-                }
-                game.undo();
-                if (cpu && game.turn() === "b") game.undo();
-                sync();
-              }}
-            >
-              <Undo2 />
-              Undo
-            </button>
+            {ranked && !over ? (
+              <button onClick={() => show("resign")}>
+                <Flag />
+                Resign
+              </button>
+            ) : (
+              <button
+                disabled={!last || expired || (cpu && over)}
+                onClick={() => {
+                  if (clock) {
+                    const left = remaining(clock, turn);
+                    if (!left) return;
+                    setClock({ ...clock, [turn]: left, since: Date.now() });
+                  }
+                  if (completed) setGames(games.slice(0, -1));
+                  game.undo();
+                  if (cpu && game.turn() === "b") game.undo();
+                  sync();
+                }}
+              >
+                <Undo2 />
+                Undo
+              </button>
+            )}
             <button onClick={() => rotate(!flip)}>
               <ArrowUpDown />
               Flip board
             </button>
-            <button className="primary" onClick={() => show("new")}>
+            <button
+              className="primary"
+              onClick={() => show(ranked && !over ? "resign" : "new")}
+            >
               <Swords />
               New game
             </button>
@@ -775,7 +869,71 @@ function App() {
         <button className="close" aria-label="Close" onClick={() => show(null)}>
           <X />
         </button>
-        {modal === "king" ? (
+        {modal === "profile" ? (
+          <Profile games={games} />
+        ) : modal === "result" && completed ? (
+          <Result entry={games.at(-1)} show={show} />
+        ) : modal === "resign" ? (
+          <>
+            <h2>Resign ranked game?</h2>
+            <p>
+              Leaving this game counts as a loss ({change(rating, match.elo, 0)}{" "}
+              Elo).
+            </p>
+            <button className="option" onClick={() => show(null)}>
+              Keep playing
+            </button>
+            <button
+              className="option"
+              onClick={() => {
+                setResigned(true);
+                sound("finish");
+                if (clock)
+                  setClock({
+                    ...clock,
+                    [turn]: remaining(clock, turn),
+                    since: null,
+                  });
+              }}
+            >
+              Resign
+            </button>
+          </>
+        ) : modal === "computer" ? (
+          <>
+            <h2>Vs computer</h2>
+            <label>
+              Opponent
+              <select
+                aria-label="Opponent"
+                value={level}
+                onChange={(e) => setLevel(Number(e.target.value))}
+              >
+                {levels.map((l) => (
+                  <option value={l.elo} key={l.elo}>
+                    {l.elo} · {l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              Stockfish 19 Lite · Estimated Vale Elo. Below 1320, opponents
+              occasionally choose weaker moves.
+            </p>
+            <button className="option" onClick={() => begin("casual")}>
+              Casual · No rating change
+              <ChevronRight />
+            </button>
+            <button className="option primary" onClick={() => begin("ranked")}>
+              Ranked · {rating} Elo
+              <ChevronRight />
+            </button>
+            <p>Ranked games disable undo. Resigning counts as a loss.</p>
+            <button className="option" onClick={() => show("new")}>
+              Back
+            </button>
+          </>
+        ) : modal === "king" ? (
           <KingSounds back={() => show("audio")} />
         ) : modal === "audio" ? (
           <>
@@ -820,6 +978,20 @@ function App() {
               Choose New game to play against the computer or share the board
               with a friend.
             </p>
+            <p className="credits">
+              Stockfish 19 Lite ·{" "}
+              <a href="/stockfish-license.txt" target="_blank" rel="noreferrer">
+                GPLv3
+              </a>{" "}
+              ·{" "}
+              <a
+                href="https://github.com/nmrugg/stockfish.js"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Source
+              </a>
+            </p>
           </>
         ) : modal === "new" || modal === "timer" ? (
           <>
@@ -851,20 +1023,12 @@ function App() {
               </button>
             ) : (
               <>
-                {last && <p>Choosing a mode resets this game.</p>}
+                {last && <p>Starting a new game replaces this one.</p>}
                 {[false, true].map((c) => (
                   <button
                     className="option"
                     key={String(c)}
-                    onClick={() => {
-                      setClock(startClock(minutes));
-                      game.reset();
-                      openingPending.current = false;
-                      sound("start");
-                      setCpu(c);
-                      rotate(false);
-                      sync();
-                    }}
+                    onClick={() => (c ? show("computer") : begin("local"))}
                   >
                     {c ? <Bot /> : <Users />}
                     {c ? "Vs computer" : "Local multiplayer"}

@@ -1,0 +1,139 @@
+/* Lighting is driven by the world clock. Interpolate between minute ticks. */
+body[data-light] {
+  --fade: 1s;
+}
+body[data-seeking] {
+  --fade: 150ms;
+}
+body[data-light]:has(.board.depth)::after,
+.battlefield::after,
+.board.depth::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#060d2bba, #17264990 45%, #030817d9);
+  opacity: var(--darkness);
+  transition: opacity var(--fade) linear;
+}
+body[data-light]:has(.board.depth)::after {
+  position: fixed;
+  z-index: -1;
+}
+.battlefield::before {
+  z-index: -2;
+}
+.battlefield::after {
+  z-index: -1;
+  background: #07163777;
+}
+.board.depth::after {
+  background: linear-gradient(135deg, #748fe836, #07104440);
+}
+.board.depth,
+.battlefield::before,
+.armies > use,
+.armies > g:not([data-army]) {
+  transition: filter var(--fade) linear;
+}
+.board.depth {
+  filter: brightness(calc(1 - 0.17 * var(--darkness)))
+    saturate(calc(1 - 0.22 * var(--darkness) + 0.22 * var(--amber)))
+    sepia(calc(0.24 * var(--amber)));
+}
+body[data-light] .battlefield::before {
+  filter: brightness(calc(1 - 0.52 * var(--darkness)))
+    saturate(
+      calc(
+        var(--terrain-color, 1) - 0.17 * var(--darkness) + 0.35 * var(--amber)
+      )
+    )
+    sepia(calc(0.34 * var(--amber)));
+}
+.armies > use,
+.armies > g:not([data-army]) {
+  filter: brightness(calc(1 - 0.4 * var(--darkness)))
+    saturate(calc(1 - 0.28 * var(--darkness)));
+}
+.torch {
+  opacity: var(--fire);
+  transition: opacity var(--fade) linear;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flame {
+    animation: torchlight 1.13s ease-in-out var(--flicker) infinite;
+  }
+  body[data-theme="pixel"] .flame {
+    animation-timing-function: steps(3);
+  }
+}
+@keyframes torchlight {
+  0%,
+  100% {
+    transform: scale(0.92, 1) skewX(5deg);
+    opacity: 0.92;
+  }
+  28% {
+    transform: scale(1.03, 0.83) skewX(-8deg);
+    opacity: 0.78;
+  }
+  57% {
+    transform: scale(0.96, 1.13) skewX(9deg);
+    opacity: 1;
+  }
+  81% {
+    transform: scale(1, 0.91) skewX(-3deg);
+    opacity: 0.88;
+  }
+}
+
+.daylight-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin: 6px 0 9px;
+  font: 600 14px var(--display);
+}
+.daylight-control span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.daylight-control svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+.daylight-control output {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.daylight-control input {
+  grid-column: span 2;
+  width: 100%;
+  margin: 0;
+  height: 24px;
+  cursor: pointer;
+  appearance: none;
+  background: linear-gradient(
+      90deg,
+      #5255a2 16.67%,
+      #ed9372 25%,
+      #f8d071 33.33% 66.67%,
+      #ed9372 75%,
+      #5255a2 83.33%
+    )
+    center / 100% 6px no-repeat;
+}
+.daylight-control input::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff8e2;
+  border: 2px solid #55462e;
+  box-shadow: 0 0 0 1px #fff7;
+}
+aside:has(.daylight-control) {
+  min-height: 445px;
+}

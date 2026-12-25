@@ -5,6 +5,8 @@ import { Armies, celebrate } from "./Armies.jsx";
 import { Chess } from "chess.js";
 import {
   ChessKnight,
+  Sun,
+  Moon,
   ScrollText,
   Undo2,
   ArrowUpDown,
@@ -31,6 +33,8 @@ import "@fontsource/pixelify-sans/400.css";
 import "@fontsource/pixelify-sans/700.css";
 import "./style.css";
 import "./themes.css";
+import "./daylight.css";
+import { followDaylight, worldTime, setWorldTime } from "./daylight.js";
 import {
   sound,
   isMuted,
@@ -185,6 +189,50 @@ function displayPreference(key, options, fallback) {
     if (options.includes(stored)) return stored;
   } catch {}
   return fallback;
+}
+
+function DaylightControl({ visible }) {
+  const [time, update] = useState(worldTime);
+  const manual = useRef();
+  useLayoutEffect(() => {
+    const stop = followDaylight(update);
+    return () => {
+      stop();
+      clearTimeout(manual.current);
+      delete document.body.dataset.seeking;
+    };
+  }, []);
+  if (!visible) return null;
+  const display = [Math.floor(time / 60), time % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+  const day = time >= 360 && time < 1080;
+  function seek(event) {
+    const next = event.target.valueAsNumber;
+    document.body.dataset.seeking = "true";
+    clearTimeout(manual.current);
+    manual.current = setTimeout(
+      () => delete document.body.dataset.seeking,
+      300,
+    );
+    setWorldTime(next);
+    update(next);
+  }
+  return (
+    <label className="daylight-control">
+      <span>{day ? <Sun /> : <Moon />}Time of day</span>
+      <output>{display}</output>
+      <input
+        aria-label="Time of day"
+        aria-valuetext={display + (day ? " day" : " night")}
+        type="range"
+        min="0"
+        max="1439"
+        value={time}
+        onChange={seek}
+      />
+    </label>
+  );
 }
 
 function App() {
@@ -666,6 +714,7 @@ function App() {
               )
             )}
           </div>
+          <DaylightControl visible={threeD} />
           <footer>
             <button
               disabled={!last || expired}

@@ -146,6 +146,12 @@ export const Armies = memo(function Armies({ whiteLosses, blackLosses }) {
   return (
     <svg aria-hidden="true" className="armies" viewBox="0 0 640 640">
       <defs>
+        <radialGradient id="firelight">
+          <stop stopColor="#fff098" stopOpacity=".95" />
+          <stop offset=".22" stopColor="#ffac30" stopOpacity=".76" />
+          <stop offset=".58" stopColor="#ff7112" stopOpacity=".32" />
+          <stop offset="1" stopColor="#ff7214" stopOpacity="0" />
+        </radialGradient>
         <g id="guard" stroke="#161521" strokeWidth="1.4" strokeLinejoin="round">
           <path fill="#191a22" d="M-6 -9h12v9h-4v-6h-4v6h-4z" />
           <path fill="currentColor" d="M-5 -19h10l4 14h-17z" />
@@ -276,6 +282,50 @@ export const Armies = memo(function Armies({ whiteLosses, blackLosses }) {
                           <use href="#blade" />
                         </g>
                       </g>
+                      {!fallen && order % 6 === 5 && (
+                        <g
+                          className="torch"
+                          transform="translate(-9 -14)"
+                          style={{ "--flicker": `-${(i * 0.137).toFixed(2)}s` }}
+                        >
+                          <ellipse
+                            cx="1"
+                            cy="11"
+                            rx="30"
+                            ry="14"
+                            fill="url(#firelight)"
+                            opacity=".66"
+                          />
+                          <path
+                            stroke="#381c13"
+                            strokeWidth="4"
+                            d="M0 3L-4 -12"
+                          />
+                          <path
+                            stroke="#d68a3b"
+                            strokeWidth="1.6"
+                            d="M0 2L-4 -12"
+                          />
+                          <path
+                            fill="#61341e"
+                            stroke="#ffbc52"
+                            d="M-8 -14H0L-2 -9H-6Z"
+                          />
+                          <g transform="translate(-4 -14)">
+                            <g className="flame">
+                              <circle cy="-5" r="32" fill="url(#firelight)" />
+                              <path
+                                fill="#ff6b0b"
+                                d="M0 2Q-7 0 -4 -8L-2 -5Q-3 -11 1 -15Q0 -9 4 -7L5 -10Q7 0 0 2"
+                              />
+                              <path
+                                fill="#fff493"
+                                d="M0 1Q-4 -1 0 -9Q5 -1 0 1"
+                              />
+                            </g>
+                          </g>
+                        </g>
+                      )}
                       <path
                         className="gleam"
                         opacity="0"

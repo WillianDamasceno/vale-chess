@@ -529,7 +529,7 @@ body[data-theme="pixel"] .armies {
 body[data-theme="vale"] .battlefield::before {
   /* Frame only the empty clearing behind the animated squads. */
   background-size: 154% auto;
-  filter: saturate(0.75);
+  --terrain-color: 0.75;
 }
 
 .armies .bloodstain {
